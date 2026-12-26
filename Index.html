@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlowCut — Lyric Edit Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@400;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #09090b;
+      color: #f4f4f5;
+      min-height: 100vh;
+    }
+    .panel {
+      background: #121216;
+      border: 1px solid #27272f;
+      border-radius: 14px;
+    }
+    .control-input {
+      background: #1a1a21;
+      border: 1px solid #2e2e38;
+      border-radius: 8px;
+      color: #f4f4f5;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .control-input:focus {
+      border-color: #ef4444;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #2b2b36;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f4f4f5;
+      border: 2px solid #ef4444;
+      cursor: pointer;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 0;
+      width: 34px;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 2px;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 4px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 9px;
+      font-weight: 500;
+      font-size: 0.84rem;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      border: 1px solid transparent;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: #ef4444;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #dc2626;
+    }
+    .btn-secondary {
+      background: #1f1f28;
+      color: #e4e4e7;
+      border-color: #323240;
+    }
+    .btn-secondary:hover {
+      background: #282834;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: #a1a1aa;
+      border-color: #27272f;
+    }
+    .btn-ghost:hover {
+      color: #f4f4f5;
+      border-color: #3f3f46;
+    }
+    .tab-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #a1a1aa;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: #272730;
+      color: #ffffff;
+    }
+    .preset-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: 1px solid #2e2e38;
+      background: #191920;
+      color: #d4d4d8;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .preset-pill.active, .preset-pill:hover {
+      border-color: #ef4444;
+      color: #fff;
+      background: rgba(239, 68, 68, 0.14);
+    }
+    .word-row {
+      display: grid;
+      grid-template-columns: minmax(90px, 1.4fr) 74px 74px auto auto auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: #18181f;
+      border: 1px solid #24242d;
+      transition: border-color 0.12s ease;
+    }
+    .word-row.active-word {
+      border-color: #ef4444;
+      background: #221719;
+    }
+    .word-row input {
+      font-size: 0.78rem;
+      padding: 4px 6px;
+    }
+    .scroll-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scroll-thin::-webkit-scrollbar-thumb {
+      background: #30303b;
+      border-radius: 999px;
+    }
+    .canvas-shell {
+      background: radial-gradient(circle at center, #18181d 0%, #09090b 100%);
+      border: 1px solid #27272f;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      min-height: 360px;
+      position: relative;
+      overflow: hidden;
+    }
+    #previewCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 64vh;
+      border-radius: 10px;
+      background: #000;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      color: #f4f4f5;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    @media (max-width: 980px) {
+      .workspace-grid {
+        grid-template-columns: 1fr !important;
+      }
+      #previewCanvas {
+        max-height: 52vh;
+      }
+    }
+    @media (max-width: 560px) {
+      .word-row {
+        grid-template-columns: 1fr 64px 64px;
+      }
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-4 lg:p-5">
+  <div class="max-w-7xl mx-auto flex flex-col gap-3">
+    <!-- Top Bar -->
+    <header class="panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-zinc-800 flex items-center justify-center font-bold text-sm shadow">G</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-semibold leading-tight tracking-tight">GlowCut Lyric Studio</h1>
+          <p class="text-[11px] text-zinc-400 leading-tight">Word-by-word glow edits • English &amp; Arabic RTL • No watermark</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="btn btn-secondary text-xs cursor-pointer">
+          <span>Upload Audio</span>
+          <input id="audioInput" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.mov,.webm,audio/*,video/*" class="hidden" />
+        </label>
+        <button id="addYtSongBtn" class="btn btn-secondary text-xs border-red-500/50 text-red-200 hover:text-white" type="button">
+          <span>Add song from YouTube</span>
+        </button>
+        <label class="btn btn-ghost text-xs cursor-pointer">
+          <span>Import SRT</span>
+          <input id="srtInput" type="file" accept=".srt,.txt" class="hidden" />
+        </label>
+        <button id="exportSrtBtn" class="btn btn-ghost text-xs" type="button">Export SRT</button>
+        <button id="exportVideoBtn" class="btn btn-primary text-xs" type="button">
+          <span id="exportBtnLabel">Export WebM</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace-grid grid gap-3" style="grid-template-columns: minmax(300px, 1.05fr) minmax(320px, 1fr);">
+      <!-- Left: Preview + Playback -->
+      <section class="flex flex-col gap-3">
+        <div class="canvas-shell">
+          <canvas id="previewCanvas" width="720" height="1280"></canvas>
+          <div id="recordingBadge" class="hidden absolute top-4 right-4 px-2.5 py-1 rounded-full bg-red-600/90 text-white text-xs font-semibold flex items-center gap-1.5 shadow">
+            <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+            Recording...
+          </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="panel p-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-2">
+            <button id="playPauseBtn" class="btn btn-primary min-w-[78px]" type="button">Play</button>
+            <button id="restartBtn" class="btn btn-secondary px-2.5" type="button" title="Restart">↺</button>
+            <button id="tapSyncBtn" class="btn btn-secondary flex-1 border-red-500/40" type="button">
+              <span id="tapSyncLabel">Tap-to-Sync (Space)</span>
+            </button>
+            <span id="timeDisplay" class="text-xs font-mono text-zinc-300 tabular-nums whitespace-nowrap">00:00.0 / 00:12.0</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="seekBar" type="range" min="0" max="12" step="0.01" value="0" />
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+            <span id="audioStatus">Demo preview track (upload any MP3/WAV/MOV to sync your song)</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="metronomeToggle" type="checkbox" class="accent-red-500" />
+              <span>Soft beat pulse</span>
+            </label>
+          </div>
+
+          <!-- YouTube Share Link Panel -->
+          <div id="ytSection" class="pt-2 border-t border-zinc-800/80 flex flex-col gap-2 rounded-lg transition-all">
+            <div class="flex items-center justify-between text-[11px] text-zinc-400">
+              <span class="font-medium text-zinc-200">Add song from YouTube</span>
+              <span>Paste URL for reference player &amp; share link</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="ytUrlInput" type="url" class="control-input flex-1 min-w-[180px] px-2.5 py-1.5 text-xs" placeholder="Paste YouTube link (youtu.be/... or youtube.com/watch?v=...)" />
+              <button id="ytLoadBtn" class="btn btn-secondary text-xs py-1.5 px-2.5" type="button">Load</button>
+              <button id="ytCopyBtn" class="btn btn-ghost text-xs py-1.5 px-2.5 hidden" type="button">Copy Share Link</button>
+              <a id="ytOpenLink" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn btn-ghost text-xs py-1.5 px-2.5 hidden">Open ↗</a>
+              <button id="ytClearBtn" class="btn btn-ghost text-xs py-1.5 px-2 hidden" type="button" title="Remove YouTube link">×</button>
+            </div>
+            <div id="ytEmbedWrap" class="hidden rounded-lg overflow-hidden border border-zinc-800 bg-zinc-950">
+              <div id="ytCardPreview" class="flex items-center gap-3 p-2.5">
+                <a id="ytThumbLink" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="relative block w-32 sm:w-36 shrink-0 rounded-md overflow-hidden border border-zinc-700 bg-black">
+                  <img id="ytThumbImg" src="" alt="YouTube video thumbnail" class="w-full h-20 object-cover block" />
+                  <div class="absolute inset-0 bg-black/35 flex items-center justify-center">
+                    <span class="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center text-xs shadow">▶</span>
+                  </div>
+                </a>
+                <div class="flex flex-col gap-1.5 min-w-0 flex-1">
+                  <div class="text-xs font-medium text-zinc-100 truncate">YouTube Song Linked</div>
+                  <div id="ytSharePreviewText" class="text-[11px] font-mono text-zinc-400 truncate"></div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <a id="ytPlayExternalBtn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn btn-primary text-[11px] py-1 px-2.5">Play on YouTube ↗</a>
+                    <button id="ytTryEmbedBtn" class="btn btn-ghost text-[11px] py-1 px-2" type="button">Try inline player</button>
+                  </div>
+                </div>
+              </div>
+              <div id="ytIframeWrap" class="hidden relative w-full bg-black" style="padding-top: 38%;">
+                <iframe id="ytIframe" class="absolute inset-0 w-full h-full" src="" title="YouTube reference player" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+              </div>
+              <p class="m-0 px-2.5 py-1.5 text-[11px] text-zinc-400 bg-zinc-950/90 border-t border-zinc-800/80">
+                Loading a YouTube link automatically tries to look up the song title and pull synced lyrics in the <strong>Lyrics &amp; Sync</strong> tab via LRCLIB. YouTube blocks direct audio/caption ripping inside browsers, so use <strong>Upload Audio</strong> for MP3/WAV exports.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Studio Controls -->
+      <section class="panel flex flex-col overflow-hidden" style="max-height: 82vh;">
+        <!-- Tabs -->
+        <div class="flex items-center gap-1 p-2 border-b border-zinc-800 overflow-x-auto">
+          <button class="tab-btn active" data-tab="lyrics" type="button">Lyrics &amp; Sync</button>
+          <button class="tab-btn" data-tab="style" type="button">Style &amp; Glow</button>
+          <button class="tab-btn" data-tab="overlays" type="button">Overlays &amp; Export</button>
+        </div>
+
+        <!-- Tab: Lyrics & Sync -->
+        <div id="tab-lyrics" class="p-3.5 flex flex-col gap-3 overflow-y-auto scroll-thin flex-1">
+          <!-- Auto-Fetch Synced Lyrics (LRCLIB) -->
+          <div class="panel p-2.5 flex flex-col gap-2 bg-zinc-900/70">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-zinc-200">Find Synced Lyrics Automatically</span>
+              <span class="text-zinc-500">Free via LRCLIB</span>
+            </div>
+            <div class="flex gap-1.5">
+              <input id="lyricSearchInput" type="text" class="control-input flex-1 px-2.5 py-1.5 text-xs" placeholder="Artist – Song (e.g. XXXTENTACION Revenge)" />
+              <button id="lyricSearchBtn" class="btn btn-primary text-xs py-1.5 px-3" type="button">Fetch</button>
+            </div>
+            <div id="lyricSearchResults" class="hidden flex flex-col gap-1 max-h-36 overflow-y-auto scroll-thin"></div>
+          </div>
+
+          <!-- Real-Time Mic Captions (Web Speech API) -->
+          <div class="panel p-2.5 flex flex-wrap items-center justify-between gap-2 bg-zinc-900/70">
+            <div class="flex flex-col">
+              <span class="text-[11px] font-semibold text-zinc-200">Live Mic Auto-Captions</span>
+              <span class="text-[10px] text-zinc-500">Uses browser SpeechRecognition (play song on speakers)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <select id="speechLangSelect" class="control-input px-2 py-1 text-[11px]">
+                <option value="en-US">English</option>
+                <option value="ar-IQ">Arabic (IQ)</option>
+                <option value="ar-SA">Arabic</option>
+              </select>
+              <button id="liveMicBtn" class="btn btn-secondary text-xs py-1 px-2.5 border-red-500/40" type="button">
+                <span id="liveMicLabel">Start Mic</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs text-zinc-400">Quick demo:</span>
+              <button id="demoEnBtn" class="preset-pill active" type="button">Moody English</button>
+              <button id="demoArBtn" class="preset-pill" type="button">Arabic RTL (يمين يسار)</button>
+            </div>
+            <button id="dirToggleBtn" class="btn btn-ghost text-xs py-1 px-2.5" type="button">Direction: LTR</button>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <label for="bulkLyrics" class="text-xs font-medium text-zinc-300">
+                Paste lyrics (wrap emphasis words in <code class="text-red-400">*asterisks*</code>)
+              </label>
+              <span class="text-[11px] text-zinc-500">Enter = next line • Blank line = new block</span>
+            </div>
+            <textarea id="bulkLyrics" rows="4" class="control-input w-full p-2.5 text-xs leading-relaxed" placeholder="I've dug two&#10;Graves for&#10;Us my dear&#10;&#10;Can't pretend that I&#10;was leaving you in *fear..*"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button id="autoSpreadBtn" class="btn btn-secondary text-xs flex-1" type="button">Apply &amp; Auto-Time</button>
+              <button id="prepTapBtn" class="btn btn-ghost text-xs flex-1" type="button">Apply &amp; Tap-Sync</button>
+              <button id="clearLyricsBtn" class="btn btn-ghost text-xs" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-zinc-800/80">
+            <span class="text-xs font-semibold text-zinc-300">Word Timeline (<span id="wordCount">0</span>)</span>
+            <button id="addWordBtn" class="btn btn-ghost text-xs py-1 px-2" type="button">+ Add Word</button>
+          </div>
+
+          <div id="wordList" class="flex flex-col gap-1.5 pr-1"></div>
+        </div>
+
+        <!-- Tab: Style & Glow -->
+        <div id="tab-style" class="hidden p-3.5 flex flex-col gap-3.5 overflow-y-auto scroll-thin flex-1">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-semibold text-zinc-300">One-Click Presets</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button class="preset-pill active" data-preset="moody-rain" type="button">Moody Rain</button>
+              <button class="preset-pill" data-preset="crimson-flash" type="button">Crimson Flash</button>
+              <button class="preset-pill" data-preset="hype-bounce" type="button">Hype Bounce</button>
+              <button class="preset-pill" data-preset="minimal-drift" type="button">Minimal Drift</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400">Font Family</label>
+              <select id="fontSelect" class="control-input p-2 text-xs">
+                <option value="'Playfair Display', Georgia, serif">Playfair Display (Serif)</option>
+                <option value="'Cinzel', Georgia, serif">Cinzel (Classic)</option>
+                <option value="'Amiri', Georgia, serif">Amiri (Arabic Serif)</option>
+                <option value="'Inter', sans-serif">Inter (Clean Sans)</option>
+                <option value="Georgia, serif">Georgia (System Serif)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400">Word Animation</label>
+              <select id="animSelect" class="control-input p-2 text-xs">
+                <option value="fade">Soft Glow Fade</option>
+                <option value="pop">Pop / Zoom In</option>
+                <option value="rise">Gentle Rise</option>
+                <option value="slam">Beat Slam + Shake</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Font Size</span><span id="fontSizeVal">58px</span></label>
+              <input id="fontSizeSlider" type="range" min="28" max="110" step="1" value="58" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Glow Intensity</span><span id="glowVal">28</span></label>
+              <input id="glowSlider" type="range" min="0" max="60" step="1" value="28" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Vertical Position</span><span id="posYVal">50%</span></label>
+              <input id="posYSlider" type="range" min="20" max="80" step="1" value="50" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Line Spacing</span><span id="lineGapVal">1.22×</span></label>
+              <input id="lineGapSlider" type="range" min="0.95" max="1.9" step="0.05" value="1.22" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Block Width (Square)</span><span id="blockWidthVal">56%</span></label>
+              <input id="blockWidthSlider" type="range" min="32" max="90" step="1" value="56" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400">Block Align</label>
+              <select id="alignSelect" class="control-input p-1.5 text-xs">
+                <option value="center">Center</option>
+                <option value="left">Left (inside block)</option>
+                <option value="right">Right (inside block)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 pt-1">
+            <label class="flex items-center justify-between panel px-2.5 py-2 text-xs cursor-pointer">
+              <span>Text</span>
+              <input id="textColorInput" type="color" value="#ffffff" />
+            </label>
+            <label class="flex items-center justify-between panel px-2.5 py-2 text-xs cursor-pointer">
+              <span>Accent</span>
+              <input id="accentColorInput" type="color" value="#ff2626" />
+            </label>
+            <label class="flex items-center justify-between panel px-2.5 py-2 text-xs cursor-pointer">
+              <span>Bg</span>
+              <input id="bgColorInput" type="color" value="#000000" />
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-300 pt-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="shakeAccentToggle" type="checkbox" checked class="accent-red-500" />
+              <span>Subtle shake on <span class="text-red-400">*accent*</span> words</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="boldToggle" type="checkbox" class="accent-red-500" />
+              <span>Bold weight</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tab: Overlays & Export -->
+        <div id="tab-overlays" class="hidden p-3.5 flex flex-col gap-3.5 overflow-y-auto scroll-thin flex-1">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-zinc-400">Aspect Ratio</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button class="btn btn-secondary text-xs ratio-btn border-red-500" data-ratio="9:16" type="button">9:16 Reels/TikTok</button>
+              <button class="btn btn-ghost text-xs ratio-btn" data-ratio="1:1" type="button">1:1 Square</button>
+              <button class="btn btn-ghost text-xs ratio-btn" data-ratio="16:9" type="button">16:9 Wide</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Rain on Glass</span><span id="rainVal">65%</span></label>
+              <input id="rainSlider" type="range" min="0" max="100" step="1" value="65" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Cracked Glass / Scratches</span><span id="cracksVal">40%</span></label>
+              <input id="cracksSlider" type="range" min="0" max="100" step="1" value="40" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Floating Dust / Glow Specks</span><span id="dustVal">55%</span></label>
+              <input id="dustSlider" type="range" min="0" max="100" step="1" value="55" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-zinc-400 flex justify-between"><span>Edge Vignette</span><span id="vignetteVal">45%</span></label>
+              <input id="vignetteSlider" type="range" min="0" max="100" step="1" value="45" />
+            </div>
+          </div>
+
+          <div class="panel p-3 text-xs text-zinc-300 flex flex-col gap-2 bg-zinc-900/70">
+            <div class="font-semibold text-zinc-100">Fast Export Tips</div>
+            <p class="text-zinc-400 leading-relaxed m-0">
+              Click <strong>Export WebM</strong> in the top right to play from 0:00 and record your full animation (plus uploaded audio) straight to a downloadable video file—zero watermark.
+            </p>
+            <p class="text-zinc-400 leading-relaxed m-0">
+              Prefer finishing in CapCut? Hit <strong>Export SRT</strong> to download exact word timestamps and drop them into any editor.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('previewCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // DOM References
+      const audioInput = document.getElementById('audioInput');
+      const srtInput = document.getElementById('srtInput');
+      const exportSrtBtn = document.getElementById('exportSrtBtn');
+      const exportVideoBtn = document.getElementById('exportVideoBtn');
+      const exportBtnLabel = document.getElementById('exportBtnLabel');
+      const recordingBadge = document.getElementById('recordingBadge');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const tapSyncBtn = document.getElementById('tapSyncBtn');
+      const tapSyncLabel = document.getElementById('tapSyncLabel');
+      const timeDisplay = document.getElementById('timeDisplay');
+      const seekBar = document.getElementById('seekBar');
+      const audioStatus = document.getElementById('audioStatus');
+      const metronomeToggle = document.getElementById('metronomeToggle');
+      const addYtSongBtn = document.getElementById('addYtSongBtn');
+      const ytSection = document.getElementById('ytSection');
+      const ytUrlInput = document.getElementById('ytUrlInput');
+      const ytLoadBtn = document.getElementById('ytLoadBtn');
+      const ytCopyBtn = document.getElementById('ytCopyBtn');
+      const ytOpenLink = document.getElementById('ytOpenLink');
+      const ytClearBtn = document.getElementById('ytClearBtn');
+      const ytEmbedWrap = document.getElementById('ytEmbedWrap');
+      const ytIframe = document.getElementById('ytIframe');
+      const ytIframeWrap = document.getElementById('ytIframeWrap');
+      const ytThumbImg = document.getElementById('ytThumbImg');
+      const ytThumbLink = document.getElementById('ytThumbLink');
+      const ytPlayExternalBtn = document.getElementById('ytPlayExternalBtn');
+      const ytSharePreviewText = document.getElementById('ytSharePreviewText');
+      const ytTryEmbedBtn = document.getElementById('ytTryEmbedBtn');
+
+      const bulkLyrics = document.getElementById('bulkLyrics');
+      const autoSpreadBtn = document.getElementById('autoSpreadBtn');
+      const prepTapBtn = document.getElementById('prepTapBtn');
+      const clearLyricsBtn = document.getElementById('clearLyricsBtn');
+      const addWordBtn = document.getElementById('addWordBtn');
+      const wordListEl = document.getElementById('wordList');
+      const wordCountEl = document.getElementById('wordCount');
+      const lyricSearchInput = document.getElementById('lyricSearchInput');
+      const lyricSearchBtn = document.getElementById('lyricSearchBtn');
+      const lyricSearchResults = document.getElementById('lyricSearchResults');
+      const speechLangSelect = document.getElementById('speechLangSelect');
+      const liveMicBtn = document.getElementById('liveMicBtn');
+      const liveMicLabel = document.getElementById('liveMicLabel');
+      const demoEnBtn = document.getElementById('demoEnBtn');
+      const demoArBtn = document.getElementById('demoArBtn');
+      const dirToggleBtn = document.getElementById('dirToggleBtn');
+
+      const fontSelect = document.getElementById('fontSelect');
+      const animSelect = document.getElementById('animSelect');
+      const fontSizeSlider = document.getElementById('fontSizeSlider');
+      const fontSizeVal = document.getElementById('fontSizeVal');
+      const glowSlider = document.getElementById('glowSlider');
+      const glowVal = document.getElementById('glowVal');
+      const posYSlider = document.getElementById('posYSlider');
+      const posYVal = document.getElementById('posYVal');
+      const lineGapSlider = document.getElementById('lineGapSlider');
+      const lineGapVal = document.getElementById('lineGapVal');
+      const blockWidthSlider = document.getElementById('blockWidthSlider');
+      const blockWidthVal = document.getElementById('blockWidthVal');
+      const alignSelect = document.getElementById('alignSelect');
+      const textColorInput = document.getElementById('textColorInput');
+      const accentColorInput = document.getElementById('accentColorInput');
+      const bgColorInput = document.getElementById('bgColorInput');
+      const shakeAccentToggle = document.getElementById('shakeAccentToggle');
+      const boldToggle = document.getElementById('boldToggle');
+
+      const rainSlider = document.getElementById('rainSlider');
+      const rainVal = document.getElementById('rainVal');
+      const cracksSlider = document.getElementById('cracksSlider');
+      const cracksVal = document.getElementById('cracksVal');
+      const dustSlider = document.getElementById('dustSlider');
+      const dustVal = document.getElementById('dustVal');
+      const vignetteSlider = document.getElementById('vignetteSlider');
+      const vignetteVal = document.getElementById('vignetteVal');
+      const toastEl = document.getElementById('toast');
+
+      // Demo Datasets
+      const DEMO_EN = {
+        dir: 'ltr',
+        font: "'Playfair Display', Georgia, serif",
+        anim: 'fade',
+        text: "I've dug two\nGraves for\nUs my dear\n\nCan't pretend\nthat I was\nleaving you\nin *fear..*\n\nOh man what\na world the\nthings I *hear*",
+        duration: 11.2,
+        words: [
+          { id: 1, text: "I've", start: 0.2, end: 3.5, accent: false, group: 0, line: 0 },
+          { id: 2, text: "dug", start: 0.55, end: 3.5, accent: false, group: 0, line: 0 },
+          { id: 3, text: "two", start: 0.9, end: 3.5, accent: false, group: 0, line: 0 },
+          { id: 4, text: "Graves", start: 1.3, end: 3.5, accent: false, group: 0, line: 1 },
+          { id: 5, text: "for", start: 1.75, end: 3.5, accent: false, group: 0, line: 1 },
+          { id: 6, text: "Us", start: 2.15, end: 3.5, accent: false, group: 0, line: 2 },
+          { id: 7, text: "my", start: 2.5, end: 3.5, accent: false, group: 0, line: 2 },
+          { id: 8, text: "dear", start: 2.85, end: 3.6, accent: false, group: 0, line: 2 },
+
+          { id: 9, text: "Can't", start: 3.8, end: 7.8, accent: false, group: 1, line: 0 },
+          { id: 10, text: "pretend", start: 4.15, end: 7.8, accent: false, group: 1, line: 0 },
+          { id: 11, text: "that", start: 4.6, end: 7.8, accent: false, group: 1, line: 1 },
+          { id: 12, text: "I", start: 4.95, end: 7.8, accent: false, group: 1, line: 1 },
+          { id: 13, text: "was", start: 5.25, end: 7.8, accent: false, group: 1, line: 1 },
+          { id: 14, text: "leaving", start: 5.65, end: 7.8, accent: false, group: 1, line: 2 },
+          { id: 15, text: "you", start: 6.1, end: 7.8, accent: false, group: 1, line: 2 },
+          { id: 16, text: "in", start: 6.45, end: 7.8, accent: false, group: 1, line: 3 },
+          { id: 17, text: "fear..", start: 6.8, end: 7.9, accent: true, group: 1, line: 3 },
+
+          { id: 18, text: "Oh", start: 8.1, end: 11.0, accent: false, group: 2, line: 0 },
+          { id: 19, text: "man", start: 8.4, end: 11.0, accent: false, group: 2, line: 0 },
+          { id: 20, text: "what", start: 8.75, end: 11.0, accent: false, group: 2, line: 0 },
+          { id: 21, text: "a", start: 9.05, end: 11.0, accent: false, group: 2, line: 1 },
+          { id: 22, text: "world", start: 9.3, end: 11.0, accent: false, group: 2, line: 1 },
+          { id: 23, text: "the", start: 9.65, end: 11.0, accent: false, group: 2, line: 1 },
+          { id: 24, text: "things", start: 9.95, end: 11.0, accent: false, group: 2, line: 2 },
+          { id: 25, text: "I", start: 10.3, end: 11.0, accent: false, group: 2, line: 2 },
+          { id: 26, text: "hear", start: 10.55, end: 11.1, accent: true, group: 2, line: 2 },
+        ],
+      };
+
+      const DEMO_AR = {
+        dir: 'rtl',
+        font: "'Amiri', Georgia, serif",
+        anim: 'slam',
+        text: "*يَمين!* يَسار!\n*فوگ!* تَحت!\n\nيَمين *يَسار!*\nوالكل ويانا\n*يدور*",
+        duration: 7.8,
+        words: [
+          { id: 101, text: "يَمين!", start: 0.2, end: 3.4, accent: true, group: 0, line: 0 },
+          { id: 102, text: "يَسار!", start: 1.0, end: 3.4, accent: false, group: 0, line: 0 },
+          { id: 103, text: "فوگ!", start: 1.8, end: 3.4, accent: true, group: 0, line: 1 },
+          { id: 104, text: "تَحت!", start: 2.5, end: 3.5, accent: false, group: 0, line: 1 },
+
+          { id: 105, text: "يَمين", start: 3.8, end: 7.6, accent: false, group: 1, line: 0 },
+          { id: 106, text: "يَسار!", start: 4.5, end: 7.6, accent: true, group: 1, line: 0 },
+          { id: 107, text: "والكل", start: 5.2, end: 7.6, accent: false, group: 1, line: 1 },
+          { id: 108, text: "ويانا", start: 5.8, end: 7.6, accent: false, group: 1, line: 1 },
+          { id: 109, text: "يدور", start: 6.4, end: 7.7, accent: true, group: 1, line: 2 },
+        ],
+      };
+
+      // App State
+      const state = {
+        words: JSON.parse(JSON.stringify(DEMO_EN.words)),
+        nextId: 200,
+        duration: DEMO_EN.duration,
+        currentTime: 0,
+        playing: false,
+        tapSyncMode: false,
+        tapIndex: 0,
+        dir: 'ltr',
+        ratio: '9:16',
+        font: DEMO_EN.font,
+        anim: 'fade',
+        fontSize: 58,
+        glow: 28,
+        posY: 50,
+        lineGap: 1.22,
+        blockWidth: 56,
+        textAlign: 'center',
+        textColor: '#ffffff',
+        accentColor: '#ff2626',
+        bgColor: '#000000',
+        shakeAccent: true,
+        bold: false,
+        rain: 65,
+        cracks: 40,
+        dust: 55,
+        vignette: 45,
+        lastBeatIndex: -1,
+        isRecording: false,
+      };
+
+      // Audio state
+      let audioEl = null;
+      let audioUrl = null;
+      let audioCtx = null;
+      let audioSourceNode = null;
+      let mediaDest = null;
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let rafId = null;
+      let lastFrameTs = null;
+      let toastTimer = null;
+
+      // Procedural Overlay Assets (deterministic seeds)
+      const raindrops = Array.from({ length: 95 }, (_, i) => ({
+        x: ((i * 73.13) % 100) / 100,
+        y: ((i * 41.7) % 100) / 100,
+        len: 8 + ((i * 19) % 28),
+        r: 1.1 + ((i * 7) % 18) / 10,
+        speed: 0.03 + ((i * 13) % 20) / 400,
+        drift: ((i % 2 === 0 ? 1 : -1) * ((i * 3) % 7)) / 2000,
+        alpha: 0.14 + ((i * 11) % 35) / 100,
+      }));
+
+      const dustMotes = Array.from({ length: 75 }, (_, i) => ({
+        x: ((i * 59.4) % 100) / 100,
+        y: ((i * 83.2) % 100) / 100,
+        r: 0.7 + ((i * 5) % 16) / 10,
+        speedX: (((i * 17) % 11) - 5) / 1400,
+        speedY: -0.008 - ((i * 7) % 10) / 900,
+        phase: i * 1.1,
+        alpha: 0.18 + ((i * 19) % 45) / 100,
+      }));
+
+      const crackPaths = [
+        [[0.08, 0.02], [0.14, 0.19], [0.11, 0.34], [0.18, 0.56], [0.15, 0.74]],
+        [[0.14, 0.19], [0.27, 0.25], [0.35, 0.33]],
+        [[0.89, 0.06], [0.81, 0.28], [0.85, 0.44], [0.76, 0.67], [0.82, 0.89]],
+        [[0.81, 0.28], [0.68, 0.35], [0.62, 0.42]],
+        [[0.46, 0.96], [0.51, 0.77], [0.43, 0.61], [0.49, 0.46]],
+      ];
+
+      let currentYtId = '';
+
+      function parseYouTubeId(url) {
+        if (!url) return '';
+        const cleaned = url.trim();
+        const shortMatch = cleaned.match(/youtu\.be\/([A-Za-z0-9_-]{11})/);
+        if (shortMatch) return shortMatch[1];
+        const watchMatch = cleaned.match(/[?&]v=([A-Za-z0-9_-]{11})/);
+        if (watchMatch) return watchMatch[1];
+        const embedMatch = cleaned.match(/youtube\.com\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})/);
+        if (embedMatch) return embedMatch[1];
+        if (/^[A-Za-z0-9_-]{11}$/.test(cleaned)) return cleaned;
+        return '';
+      }
+
+      function buildYtShareUrl(videoId) {
+        const startSec = Math.floor(state.currentTime || 0);
+        return startSec > 0
+          ? `https://youtu.be/${videoId}?t=${startSec}`
+          : `https://youtu.be/${videoId}`;
+      }
+
+      function loadYouTubeLink() {
+        const raw = ytUrlInput.value;
+        const id = parseYouTubeId(raw);
+        if (!id) {
+          showToast('Paste a valid YouTube link (youtube.com or youtu.be).');
+          return;
+        }
+        currentYtId = id;
+        const shareUrl = `https://youtu.be/${id}`;
+        ytThumbImg.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+        ytThumbLink.href = shareUrl;
+        ytPlayExternalBtn.href = shareUrl;
+        ytSharePreviewText.textContent = shareUrl;
+        ytIframe.src = '';
+        ytIframeWrap.classList.add('hidden');
+        ytTryEmbedBtn.textContent = 'Try inline player';
+        ytOpenLink.href = shareUrl;
+        ytEmbedWrap.classList.remove('hidden');
+        ytCopyBtn.classList.remove('hidden');
+        ytOpenLink.classList.remove('hidden');
+        ytClearBtn.classList.remove('hidden');
+        audioStatus.textContent = `YouTube reference linked (${shareUrl})`;
+        showToast('YouTube link loaded! Looking up song title for lyrics...');
+        tryFetchTitleFromYouTube(shareUrl);
+      }
+
+      async function tryFetchTitleFromYouTube(url) {
+        try {
+          const resp = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
+          if (!resp.ok) throw new Error('oembed failed');
+          const data = await resp.json();
+          if (data && data.title) {
+            // Strip common YouTube clutter like (Official Video), [Lyrics], etc.
+            const cleanTitle = String(data.title)
+              .replace(/\([^)]*(official|video|audio|lyric|lyrics|remix|hd|4k)[^)]*\)/gi, '')
+              .replace(/\[[^\]]*(official|video|audio|lyric|lyrics|remix|hd|4k)[^\]]*\]/gi, '')
+              .replace(/\|.*$/, '')
+              .trim();
+            lyricSearchInput.value = cleanTitle;
+            showToast(`Found title: "${cleanTitle}" — searching lyrics...`);
+            searchLyrics(cleanTitle);
+          }
+        } catch (_) {
+          // Graceful fallback: user can type Artist - Song right in the Fetch box
+          showToast('Type the song name in "Find Synced Lyrics" to auto-fill timestamps.');
+        }
+      }
+
+      async function searchLyrics(queryOverride) {
+        const q = (queryOverride !== undefined ? queryOverride : lyricSearchInput.value).trim();
+        if (!q) {
+          showToast('Type an artist and song name first.');
+          return;
+        }
+        lyricSearchBtn.disabled = true;
+        lyricSearchBtn.textContent = '...';
+        lyricSearchResults.classList.remove('hidden');
+        lyricSearchResults.innerHTML = '<div class="text-[11px] text-zinc-400 px-1 py-1">Searching LRCLIB...</div>';
+        try {
+          const resp = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const list = await resp.json();
+          if (!Array.isArray(list) || !list.length) {
+            lyricSearchResults.innerHTML = '<div class="text-[11px] text-zinc-400 px-1 py-1">No matches found. Try shorter keywords (e.g. "Artist Song").</div>';
+            return;
+          }
+          lyricSearchResults.innerHTML = '';
+          list.slice(0, 6).forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left px-2 py-1.5 rounded-md bg-zinc-800/80 hover:bg-zinc-700/80 border border-zinc-700/60 flex items-center justify-between gap-2 text-xs';
+            const hasSync = Boolean(item.syncedLyrics);
+            const titleText = document.createElement('span');
+            titleText.className = 'truncate text-zinc-100';
+            titleText.textContent = `${item.artistName || ''} — ${item.trackName || ''}`;
+            const badge = document.createElement('span');
+            badge.className = 'shrink-0 text-[10px] px-1.5 py-0.5 rounded ' + (hasSync ? 'bg-red-600/30 text-red-300' : 'bg-zinc-700 text-zinc-300');
+            badge.textContent = hasSync ? 'SYNCED' : 'PLAIN';
+            btn.append(titleText, badge);
+            btn.addEventListener('click', () => {
+              applyLrclibResult(item);
+              lyricSearchResults.classList.add('hidden');
+            });
+            lyricSearchResults.appendChild(btn);
+          });
+        } catch (_) {
+          lyricSearchResults.innerHTML = '<div class="text-[11px] text-amber-300 px-1 py-1">Could not reach LRCLIB right now. Paste lyrics manually below or import an .SRT file.</div>';
+        } finally {
+          lyricSearchBtn.disabled = false;
+          lyricSearchBtn.textContent = 'Fetch';
+        }
+      }
+
+      function applyLrclibResult(item) {
+        if (item.syncedLyrics) {
+          const parsedLines = [];
+          item.syncedLyrics.split(/\r?\n/).forEach(row => {
+            const m = row.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
+            if (!m) return;
+            const time = Number(m[1]) * 60 + Number(m[2]);
+            const text = (m[3] || '').trim();
+            if (text) parsedLines.push({ time, text });
+          });
+          if (!parsedLines.length) {
+            showToast('Synced lyrics were empty—try another result.');
+            return;
+          }
+          // Auto-detect Arabic RTL
+          const sample = parsedLines.map(p => p.text).join(' ');
+          const isRtl = /[\u0600-\u06FF]/.test(sample);
+          state.dir = isRtl ? 'rtl' : 'ltr';
+          if (isRtl) state.font = "'Amiri', Georgia, serif";
+
+          // Build stacked square blocks (each LRC line broken into ~3 short lines inside its block)
+          const words = [];
+          const bulkTextParts = [];
+          parsedLines.forEach((pl, gIdx) => {
+            const nextTime = parsedLines[gIdx + 1] ? parsedLines[gIdx + 1].time : pl.time + 3.0;
+            const end = Math.max(pl.time + 0.8, nextTime - 0.08);
+            const parts = pl.text.split(/\s+/).filter(Boolean);
+            const step = (end - pl.time) / Math.max(1, parts.length);
+            const wordsPerLine = Math.max(2, Math.ceil(parts.length / (parts.length > 6 ? 3 : 2)));
+            const formattedLines = [];
+            parts.forEach((pt, wi) => {
+              const lineIdx = Math.floor(wi / wordsPerLine);
+              if (!formattedLines[lineIdx]) formattedLines[lineIdx] = [];
+              formattedLines[lineIdx].push(pt);
+              words.push({
+                id: state.nextId++,
+                text: pt,
+                start: +(pl.time + wi * step * 0.65).toFixed(2),
+                end: +end.toFixed(2),
+                accent: false,
+                group: gIdx,
+                line: lineIdx,
+              });
+            });
+            bulkTextParts.push(formattedLines.map(arr => arr.join(' ')).join('\n'));
+          });
+          state.words = words;
+          bulkLyrics.value = bulkTextParts.join('\n\n');
+          syncControlsFromState();
+          updateDurationBounds();
+          renderWordList();
+          seekTo(parsedLines[0].time + 0.2);
+          showToast(`Loaded ${parsedLines.length} synced lyric blocks!`);
+        } else if (item.plainLyrics) {
+          const isRtl = /[\u0600-\u06FF]/.test(item.plainLyrics);
+          state.dir = isRtl ? 'rtl' : 'ltr';
+          if (isRtl) state.font = "'Amiri', Georgia, serif";
+          bulkLyrics.value = item.plainLyrics.trim();
+          state.words = parseBulkLyrics(bulkLyrics.value, true);
+          syncControlsFromState();
+          updateDurationBounds();
+          renderWordList();
+          seekTo(0);
+          showToast('Loaded plain lyrics — use Tap-to-Sync to lock to the beat.');
+        }
+      }
+
+      function clearYouTubeLink() {
+        currentYtId = '';
+        ytIframe.src = '';
+        ytThumbImg.src = '';
+        ytIframeWrap.classList.add('hidden');
+        ytUrlInput.value = '';
+        ytEmbedWrap.classList.add('hidden');
+        ytCopyBtn.classList.add('hidden');
+        ytOpenLink.classList.add('hidden');
+        ytClearBtn.classList.add('hidden');
+        if (!audioEl) {
+          audioStatus.textContent = 'Demo preview track (upload any MP3/WAV/MOV to sync your song)';
+        }
+      }
+
+      function copyTextSafe(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(`Copied: ${text}`),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied: ${text}`);
+        } catch (_) {
+          showToast(text);
+        }
+        document.body.removeChild(ta);
+      }
+
+      function showToast(msg, ms = 2400) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Number.isFinite(sec) ? sec : 0);
+        const mins = Math.floor(s / 60);
+        const rem = (s % 60).toFixed(1).padStart(4, '0');
+        return `${String(mins).padStart(2, '0')}:${rem}`;
+      }
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playSoftPulse() {
+        if (!metronomeToggle.checked || audioEl) return;
+        ensureAudioCtx();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(115, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.11);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      }
+
+      function setRatio(ratio) {
+        state.ratio = ratio;
+        if (ratio === '9:16') {
+          canvas.width = 720;
+          canvas.height = 1280;
+        } else if (ratio === '1:1') {
+          canvas.width = 960;
+          canvas.height = 960;
+        } else {
+          canvas.width = 1280;
+          canvas.height = 720;
+        }
+        document.querySelectorAll('.ratio-btn').forEach(btn => {
+          const active = btn.dataset.ratio === ratio;
+          btn.classList.toggle('btn-secondary', active);
+          btn.classList.toggle('border-red-500', active);
+          btn.classList.toggle('btn-ghost', !active);
+        });
+        renderFrame(state.currentTime);
+      }
+
+      function updateDurationBounds() {
+        const lastEnd = state.words.reduce((m, w) => Math.max(m, w.end || 0), 4);
+        if (!audioEl) {
+          state.duration = Math.max(4, +(lastEnd + 0.5).toFixed(2));
+        } else if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+          state.duration = audioEl.duration;
+        }
+        seekBar.max = state.duration.toFixed(2);
+        updateTimeUI();
+      }
+
+      function updateTimeUI() {
+        timeDisplay.textContent = `${formatTime(state.currentTime)} / ${formatTime(state.duration)}`;
+        seekBar.value = Math.min(state.duration, state.currentTime).toFixed(2);
+      }
+
+      function parseBulkLyrics(raw, spreadTimings) {
+        const blocks = raw.trim().split(/\r?\n\s*\r?\n/).map(b => b.trim()).filter(Boolean);
+        if (!blocks.length) return [];
+        const tokens = [];
+        blocks.forEach((block, groupIdx) => {
+          const lines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          lines.forEach((line, lineIdx) => {
+            const parts = line.split(/\s+/).filter(Boolean);
+            parts.forEach(part => {
+              const accent = part.startsWith('*') && part.endsWith('*') && part.length > 2;
+              const clean = accent ? part.slice(1, -1) : part;
+              tokens.push({ text: clean, accent, group: groupIdx, line: lineIdx });
+            });
+          });
+        });
+        const total = tokens.length;
+        const targetDur = audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0
+          ? audioEl.duration
+          : Math.max(6, total * 0.48);
+        const step = targetDur / Math.max(1, total);
+
+        // Compute group end times so each line stays on screen together
+        const groupLastIdx = {};
+        tokens.forEach((t, i) => { groupLastIdx[t.group] = i; });
+
+        return tokens.map((t, i) => {
+          const start = spreadTimings ? +(i * step + 0.1).toFixed(2) : 0;
+          const end = spreadTimings
+            ? +Math.min(targetDur, (groupLastIdx[t.group] + 1) * step + 0.15).toFixed(2)
+            : +Math.min(targetDur, 0.8).toFixed(2);
+          return {
+            id: state.nextId++,
+            text: t.text,
+            start,
+            end,
+            accent: t.accent,
+            group: t.group,
+            line: t.line,
+          };
+        });
+      }
+
+      function renderWordList() {
+        wordCountEl.textContent = String(state.words.length);
+        wordListEl.innerHTML = '';
+        state.words.forEach((w, idx) => {
+          const row = document.createElement('div');
+          const isNow = state.currentTime >= w.start && state.currentTime <= w.end;
+          row.className = 'word-row' + (isNow ? ' active-word' : '');
+          row.dataset.id = String(w.id);
+
+          const textInput = document.createElement('input');
+          textInput.type = 'text';
+          textInput.value = w.text;
+          textInput.dir = state.dir;
+          textInput.className = 'control-input w-full';
+          textInput.addEventListener('input', e => {
+            w.text = e.target.value;
+            renderFrame(state.currentTime);
+          });
+
+          const startInput = document.createElement('input');
+          startInput.type = 'number';
+          startInput.step = '0.05';
+          startInput.min = '0';
+          startInput.value = Number(w.start).toFixed(2);
+          startInput.className = 'control-input w-full font-mono';
+          startInput.title = 'Start (s)';
+          startInput.addEventListener('change', e => {
+            const v = parseFloat(e.target.value);
+            w.start = Number.isFinite(v) ? Math.max(0, v) : 0;
+            if (w.end <= w.start) w.end = +(w.start + 0.5).toFixed(2);
+            updateDurationBounds();
+            renderFrame(state.currentTime);
+          });
+
+          const endInput = document.createElement('input');
+          endInput.type = 'number';
+          endInput.step = '0.05';
+          endInput.min = '0';
+          endInput.value = Number(w.end).toFixed(2);
+          endInput.className = 'control-input w-full font-mono';
+          endInput.title = 'End (s)';
+          endInput.addEventListener('change', e => {
+            const v = parseFloat(e.target.value);
+            w.end = Number.isFinite(v) ? Math.max(w.start + 0.1, v) : w.start + 0.5;
+            updateDurationBounds();
+            renderFrame(state.currentTime);
+          });
+
+          const accentBtn = document.createElement('button');
+          accentBtn.type = 'button';
+          accentBtn.className = 'btn py-1 px-2 text-xs ' + (w.accent ? 'bg-red-600/80 text-white border-red-400' : 'btn-ghost');
+          accentBtn.title = 'Toggle accent glow';
+          accentBtn.textContent = '*';
+          accentBtn.addEventListener('click', () => {
+            w.accent = !w.accent;
+            renderWordList();
+            renderFrame(state.currentTime);
+          });
+
+          const jumpBtn = document.createElement('button');
+          jumpBtn.type = 'button';
+          jumpBtn.className = 'btn btn-ghost py-1 px-1.5 text-[11px]';
+          jumpBtn.title = 'Jump to word';
+          jumpBtn.textContent = '▶';
+          jumpBtn.addEventListener('click', () => {
+            seekTo(w.start);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-ghost py-1 px-1.5 text-[11px] text-zinc-400 hover:text-red-400';
+          delBtn.title = 'Delete word';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', () => {
+            state.words.splice(idx, 1);
+            updateDurationBounds();
+            renderWordList();
+            renderFrame(state.currentTime);
+          });
+
+          row.append(textInput, startInput, endInput, accentBtn, jumpBtn, delBtn);
+          wordListEl.appendChild(row);
+        });
+      }
+
+      function highlightActiveWordRow() {
+        const rows = wordListEl.querySelectorAll('.word-row');
+        rows.forEach((row, i) => {
+          const w = state.words[i];
+          if (!w) return;
+          const active = state.currentTime >= w.start && state.currentTime <= w.end;
+          row.classList.toggle('active-word', active);
+        });
+      }
+
+      function seekTo(t) {
+        const clamped = Math.max(0, Math.min(state.duration, t));
+        state.currentTime = clamped;
+        if (audioEl) {
+          try { audioEl.currentTime = clamped; } catch (_) {}
+        }
+        updateTimeUI();
+        highlightActiveWordRow();
+        renderFrame(state.currentTime);
+      }
+
+      function togglePlay(forceState) {
+        const next = typeof forceState === 'boolean' ? forceState : !state.playing;
+        state.playing = next;
+        playPauseBtn.textContent = next ? 'Pause' : 'Play';
+        if (next) {
+          if (state.currentTime >= state.duration - 0.02) {
+            seekTo(0);
+          }
+          if (audioEl) {
+            ensureAudioCtx();
+            audioEl.play().catch(() => {});
+          }
+          lastFrameTs = performance.now();
+          if (!rafId) rafId = requestAnimationFrame(loop);
+        } else {
+          if (audioEl) audioEl.pause();
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        }
+      }
+
+      function loop(now) {
+        if (!state.playing) {
+          rafId = null;
+          return;
+        }
+        const dt = (now - (lastFrameTs || now)) / 1000;
+        lastFrameTs = now;
+
+        if (audioEl && !audioEl.paused) {
+          state.currentTime = audioEl.currentTime;
+        } else {
+          state.currentTime += dt;
+        }
+
+        // Subtle demo beat pulse every 0.65s
+        const beatIdx = Math.floor(state.currentTime / 0.65);
+        if (beatIdx !== state.lastBeatIndex) {
+          state.lastBeatIndex = beatIdx;
+          playSoftPulse();
+        }
+
+        if (state.currentTime >= state.duration) {
+          state.currentTime = state.duration;
+          renderFrame(state.currentTime);
+          updateTimeUI();
+          if (state.isRecording) {
+            stopRecording();
+          }
+          togglePlay(false);
+          if (state.tapSyncMode) {
+            exitTapSync();
+          }
+          return;
+        }
+
+        updateTimeUI();
+        highlightActiveWordRow();
+        renderFrame(state.currentTime);
+        rafId = requestAnimationFrame(loop);
+      }
+
+      // Tap-to-Sync Workflow
+      function startTapSync() {
+        if (!state.words.length) {
+          showToast('Add some lyrics first!');
+          return;
+        }
+        state.tapSyncMode = true;
+        state.tapIndex = 0;
+        tapSyncBtn.classList.add('bg-red-600/25', 'border-red-500', 'text-white');
+        tapSyncLabel.textContent = `Tap word 1/${state.words.length} (Space)`;
+        seekTo(0);
+        togglePlay(true);
+        showToast('Press Space (or click Tap-to-Sync) as each word hits!');
+      }
+
+      function exitTapSync() {
+        state.tapSyncMode = false;
+        tapSyncBtn.classList.remove('bg-red-600/25', 'border-red-500', 'text-white');
+        tapSyncLabel.textContent = 'Tap-to-Sync (Space)';
+        renderWordList();
+      }
+
+      function recordTap() {
+        if (!state.tapSyncMode) return;
+        const i = state.tapIndex;
+        if (i >= state.words.length) {
+          exitTapSync();
+          return;
+        }
+        const now = +state.currentTime.toFixed(2);
+        const w = state.words[i];
+        w.start = now;
+        // Close previous group if group changed
+        if (i > 0 && state.words[i - 1].group !== w.group) {
+          const prevGroup = state.words[i - 1].group;
+          state.words.forEach(item => {
+            if (item.group === prevGroup) item.end = Math.max(item.start + 0.15, +(now - 0.04).toFixed(2));
+          });
+        }
+        // Extend current group's end tentatively
+        state.words.forEach(item => {
+          if (item.group === w.group) item.end = Math.max(now + 0.7, item.end);
+        });
+        state.tapIndex++;
+        if (state.tapIndex >= state.words.length) {
+          const lastGroup = w.group;
+          state.words.forEach(item => {
+            if (item.group === lastGroup) item.end = Math.min(state.duration, +(now + 0.9).toFixed(2));
+          });
+          showToast('All words synced! Hit Play to preview.');
+          exitTapSync();
+        } else {
+          tapSyncLabel.textContent = `Tap "${state.words[state.tapIndex].text}" (${state.tapIndex + 1}/${state.words.length})`;
+        }
+        renderWordList();
+        renderFrame(state.currentTime);
+      }
+
+      // Rendering Engine
+      function renderFrame(t) {
+        const W = canvas.width;
+        const H = canvas.height;
+        const scaleFactor = W / 720;
+
+        // Background
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, W, H);
+
+        // Determine active word group(s) visible at time t
+        const activeWords = state.words.filter(w => t >= w.start && t <= w.end);
+        let shakeX = 0;
+        let shakeY = 0;
+
+        if (state.shakeAccent) {
+          activeWords.forEach(w => {
+            if (w.accent) {
+              const elapsed = t - w.start;
+              if (elapsed >= 0 && elapsed < 0.28) {
+                const decay = 1 - elapsed / 0.28;
+                const amp = (state.anim === 'slam' ? 12 : 5) * decay * scaleFactor;
+                shakeX += Math.sin(t * 95) * amp;
+                shakeY += Math.cos(t * 115) * amp;
+              }
+            }
+          });
+        }
+
+        // Group active words by line group (show up to last 2 groups if overlapping)
+        const groupsMap = new Map();
+        activeWords.forEach(w => {
+          if (!groupsMap.has(w.group)) groupsMap.set(w.group, []);
+          groupsMap.get(w.group).push(w);
+        });
+        const visibleGroups = Array.from(groupsMap.entries()).sort((a, b) => a[0] - b[0]);
+
+        // Font setup
+        const fSize = state.fontSize * scaleFactor;
+        const weight = state.bold ? '700' : '500';
+        ctx.font = `${weight} ${fSize}px ${state.font}`;
+        ctx.textBaseline = 'middle';
+        ctx.direction = state.dir;
+
+        // Wrap each group into a square stacked block respecting explicit lines + blockWidth
+        const maxLineW = W * (state.blockWidth / 100);
+        const spaceW = ctx.measureText(' ').width * 1.15;
+        const lines = [];
+
+        // Show only the latest active group so blocks replace cleanly
+        const currentGroupEntry = visibleGroups.length ? [visibleGroups[visibleGroups.length - 1]] : [];
+
+        // Compute full phrase block lines using ALL words in that group so text doesn't jump as words appear
+        currentGroupEntry.forEach(([gId]) => {
+          const fullGroupWords = state.words.filter(w => w.group === gId);
+          let currentLine = [];
+          let currentW = 0;
+          let prevLineIdx = null;
+          fullGroupWords.forEach(wordObj => {
+            const wWidth = ctx.measureText(wordObj.text).width;
+            const forcedBreak = typeof wordObj.line === 'number' && prevLineIdx !== null && wordObj.line !== prevLineIdx;
+            if (currentLine.length > 0 && (forcedBreak || currentW + spaceW + wWidth > maxLineW)) {
+              lines.push({ words: currentLine, width: currentW });
+              currentLine = [{ wordObj, width: wWidth }];
+              currentW = wWidth;
+            } else {
+              if (currentLine.length > 0) currentW += spaceW;
+              currentLine.push({ wordObj, width: wWidth });
+              currentW += wWidth;
+            }
+            if (typeof wordObj.line === 'number') prevLineIdx = wordObj.line;
+          });
+          if (currentLine.length > 0) lines.push({ words: currentLine, width: currentW });
+        });
+
+        // Compute max rendered line width for clean left/right-aligned square block positioning
+        const widestLineW = lines.reduce((m, l) => Math.max(m, l.width), 0);
+        const blockLeftX = W / 2 - widestLineW / 2;
+        const blockRightX = W / 2 + widestLineW / 2;
+
+        // Draw lines stacked as a centered block around posY
+        const lineHeight = fSize * state.lineGap;
+        const totalBlockH = lines.length * lineHeight;
+        const startY = (H * state.posY) / 100 - totalBlockH / 2 + lineHeight / 2;
+
+        ctx.save();
+        ctx.translate(shakeX, shakeY);
+
+        lines.forEach((line, lIdx) => {
+          const y = startY + lIdx * lineHeight;
+          let cursorX;
+          if (state.textAlign === 'left') {
+            cursorX = state.dir === 'rtl' ? blockLeftX + line.width : blockLeftX;
+          } else if (state.textAlign === 'right') {
+            cursorX = state.dir === 'rtl' ? blockRightX : blockRightX - line.width;
+          } else {
+            cursorX = state.dir === 'rtl'
+              ? W / 2 + line.width / 2
+              : W / 2 - line.width / 2;
+          }
+
+          ctx.textAlign = state.dir === 'rtl' ? 'right' : 'left';
+
+          line.words.forEach(item => {
+            const w = item.wordObj;
+            if (t < w.start || t > w.end) {
+              if (state.dir === 'rtl') cursorX -= item.width + spaceW;
+              else cursorX += item.width + spaceW;
+              return;
+            }
+            const elapsed = Math.max(0, t - w.start);
+            const remain = Math.max(0, w.end - t);
+            const fadeInDur = 0.22;
+            const fadeOutDur = 0.16;
+            let alpha = Math.min(1, elapsed / fadeInDur) * Math.min(1, remain / fadeOutDur);
+            if (!Number.isFinite(alpha)) alpha = 1;
+
+            let wordScale = 1;
+            let offsetY = 0;
+            if (state.anim === 'pop') {
+              const p = Math.min(1, elapsed / 0.18);
+              wordScale = 0.72 + 0.28 * (1 - Math.pow(1 - p, 3));
+            } else if (state.anim === 'rise') {
+              const p = Math.min(1, elapsed / 0.24);
+              offsetY = (1 - p) * 20 * scaleFactor;
+            } else if (state.anim === 'slam') {
+              const p = Math.min(1, elapsed / 0.14);
+              wordScale = 1.45 - 0.45 * (1 - Math.pow(1 - p, 2));
+            }
+
+            const centerWordX = state.dir === 'rtl'
+              ? cursorX - item.width / 2
+              : cursorX + item.width / 2;
+
+            ctx.save();
+            ctx.translate(centerWordX, y + offsetY);
+            ctx.scale(wordScale, wordScale);
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+            ctx.textAlign = 'center';
+
+            const color = w.accent ? state.accentColor : state.textColor;
+            const glowBlur = state.glow * scaleFactor;
+
+            // Layered glow for authentic CapCut / lyric-edit bloom
+            if (glowBlur > 0) {
+              ctx.shadowColor = color;
+              ctx.shadowBlur = glowBlur * 1.45;
+              ctx.fillStyle = color;
+              ctx.fillText(w.text, 0, 0);
+
+              ctx.shadowBlur = glowBlur * 0.55;
+              ctx.fillText(w.text, 0, 0);
+            }
+
+            // Crisp core letterform
+            ctx.shadowBlur = glowBlur * 0.2;
+            ctx.fillStyle = w.accent ? '#ffdada' : '#ffffff';
+            ctx.fillText(w.text, 0, 0);
+
+            ctx.restore();
+
+            if (state.dir === 'rtl') {
+              cursorX -= item.width + spaceW;
+            } else {
+              cursorX += item.width + spaceW;
+            }
+          });
+        });
+
+        ctx.restore();
+
+        // Floating Dust / Glow Specks
+        if (state.dust > 0) {
+          const dustStrength = state.dust / 100;
+          ctx.save();
+          dustMotes.forEach(m => {
+            const px = ((m.x + t * m.speedX) % 1 + 1) % 1 * W;
+            const py = ((m.y + t * m.speedY) % 1 + 1) % 1 * H;
+            const twinkle = 0.65 + 0.35 * Math.sin(t * 2.2 + m.phase);
+            ctx.globalAlpha = m.alpha * dustStrength * twinkle;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px, py, m.r * scaleFactor, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        // Rain on Glass Overlay
+        if (state.rain > 0) {
+          const rainStrength = state.rain / 100;
+          ctx.save();
+          raindrops.forEach(d => {
+            const px = ((d.x + t * d.drift) % 1 + 1) % 1 * W;
+            const py = ((d.y + t * d.speed) % 1 + 1) % 1 * H;
+            const rad = d.r * scaleFactor;
+            // Rain streak
+            ctx.globalAlpha = d.alpha * rainStrength * 0.5;
+            ctx.strokeStyle = '#d4d4dc';
+            ctx.lineWidth = Math.max(0.8, rad * 0.45);
+            ctx.beginPath();
+            ctx.moveTo(px, py - d.len * scaleFactor);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+            // Droplet bead
+            ctx.globalAlpha = d.alpha * rainStrength * 1.15;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px, py, rad, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        // Cracked Glass / Scratches Overlay
+        if (state.cracks > 0) {
+          const crackStrength = state.cracks / 100;
+          ctx.save();
+          ctx.strokeStyle = `rgba(220, 225, 240, ${0.22 * crackStrength})`;
+          ctx.lineWidth = Math.max(0.9, 1.2 * scaleFactor);
+          crackPaths.forEach(path => {
+            ctx.beginPath();
+            path.forEach(([nx, ny], i) => {
+              const x = nx * W;
+              const y = ny * H;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        // Vignette
+        if (state.vignette > 0) {
+          const v = state.vignette / 100;
+          const grad = ctx.createRadialGradient(W / 2, H / 2, W * 0.22, W / 2, H / 2, Math.max(W, H) * 0.72);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, `rgba(0,0,0,${Math.min(0.92, v * 0.95)})`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      // SRT Export / Import
+      function toSrtTime(sec) {
+        const s = Math.max(0, sec);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const whole = Math.floor(s % 60);
+        const ms = Math.floor((s - Math.floor(s)) * 1000);
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(whole).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+      }
+
+      function exportSRT() {
+        const content = state.words.map((w, i) =>
+          `${i + 1}\n${toSrtTime(w.start)} --> ${toSrtTime(w.end)}\n${w.text}\n`
+        ).join('\n');
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'glowcut-lyrics.srt';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported glowcut-lyrics.srt!');
+      }
+
+      function parseSrtTime(str) {
+        const m = str.trim().match(/(\d+):(\d+):(\d+)[,.](\d+)/);
+        if (!m) return 0;
+        return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 1000;
+      }
+
+      function importSRT(text) {
+        const blocks = text.trim().split(/\r?\n\r?\n/);
+        const imported = [];
+        blocks.forEach((blk, idx) => {
+          const lines = blk.split(/\r?\n/).filter(Boolean);
+          if (lines.length < 2) return;
+          const timeLineIdx = lines[0].includes('-->') ? 0 : 1;
+          const timeLine = lines[timeLineIdx];
+          if (!timeLine || !timeLine.includes('-->')) return;
+          const [sStr, eStr] = timeLine.split('-->');
+          const start = parseSrtTime(sStr);
+          const end = parseSrtTime(eStr);
+          const captionText = lines.slice(timeLineIdx + 1).join(' ').trim();
+          const words = captionText.split(/\s+/).filter(Boolean);
+          const step = Math.max(0.15, (end - start) / Math.max(1, words.length));
+          words.forEach((wt, wi) => {
+            const accent = wt.startsWith('*') && wt.endsWith('*') && wt.length > 2;
+            imported.push({
+              id: state.nextId++,
+              text: accent ? wt.slice(1, -1) : wt,
+              start: +(start + wi * step).toFixed(2),
+              end: +end.toFixed(2),
+              accent,
+              group: idx,
+            });
+          });
+        });
+        if (!imported.length) {
+          showToast('Could not parse SRT timestamps.');
+          return;
+        }
+        state.words = imported;
+        updateDurationBounds();
+        renderWordList();
+        seekTo(0);
+        showToast(`Imported ${imported.length} words from SRT!`);
+      }
+
+      // WebM Export (Canvas + Optional Audio)
+      function startRecording() {
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          showToast('Video recording is not supported in this browser.');
+          return;
+        }
+        try {
+          const stream = canvas.captureStream(30);
+          if (audioEl) {
+            ensureAudioCtx();
+            if (!audioSourceNode && audioCtx) {
+              audioSourceNode = audioCtx.createMediaElementSource(audioEl);
+              mediaDest = audioCtx.createMediaStreamDestination();
+              audioSourceNode.connect(audioCtx.destination);
+              audioSourceNode.connect(mediaDest);
+            }
+            if (mediaDest) {
+              mediaDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+            }
+          }
+          recordedChunks = [];
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+            ? 'video/webm;codecs=vp9,opus'
+            : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = e => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'glowcut-edit.webm';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            state.isRecording = false;
+            recordingBadge.classList.add('hidden');
+            exportBtnLabel.textContent = 'Export WebM';
+            showToast('Downloaded glowcut-edit.webm!');
+          };
+          state.isRecording = true;
+          recordingBadge.classList.remove('hidden');
+          exportBtnLabel.textContent = 'Stop & Save';
+          seekTo(0);
+          mediaRecorder.start(200);
+          togglePlay(true);
+        } catch (err) {
+          state.isRecording = false;
+          recordingBadge.classList.add('hidden');
+          exportBtnLabel.textContent = 'Export WebM';
+          showToast('Export failed—try Export SRT or a Chromium browser.');
+        }
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+      }
+
+      // Apply Preset
+      function applyPreset(name) {
+        if (name === 'moody-rain') {
+          Object.assign(state, { anim: 'fade', glow: 28, rain: 65, cracks: 40, dust: 55, vignette: 45, textColor: '#ffffff', accentColor: '#ff2626', bgColor: '#000000', shakeAccent: true });
+        } else if (name === 'crimson-flash') {
+          Object.assign(state, { anim: 'slam', glow: 42, rain: 35, cracks: 65, dust: 65, vignette: 65, textColor: '#f4f4f5', accentColor: '#ff1212', bgColor: '#060000', shakeAccent: true });
+        } else if (name === 'hype-bounce') {
+          Object.assign(state, { anim: 'pop', glow: 34, rain: 10, cracks: 20, dust: 40, vignette: 35, textColor: '#ffffff', accentColor: '#ff3b30', bgColor: '#000000', shakeAccent: true });
+        } else if (name === 'minimal-drift') {
+          Object.assign(state, { anim: 'rise', glow: 18, rain: 20, cracks: 0, dust: 35, vignette: 25, textColor: '#f5f5f5', accentColor: '#e11d48', bgColor: '#050507', shakeAccent: false });
+        }
+        syncControlsFromState();
+        renderFrame(state.currentTime);
+      }
+
+      function syncControlsFromState() {
+        fontSelect.value = state.font;
+        animSelect.value = state.anim;
+        fontSizeSlider.value = state.fontSize;
+        fontSizeVal.textContent = `${state.fontSize}px`;
+        glowSlider.value = state.glow;
+        glowVal.textContent = String(state.glow);
+        posYSlider.value = state.posY;
+        posYVal.textContent = `${state.posY}%`;
+        lineGapSlider.value = state.lineGap;
+        lineGapVal.textContent = `${Number(state.lineGap).toFixed(2)}×`;
+        blockWidthSlider.value = state.blockWidth;
+        blockWidthVal.textContent = `${state.blockWidth}%`;
+        alignSelect.value = state.textAlign;
+        textColorInput.value = state.textColor;
+        accentColorInput.value = state.accentColor;
+        bgColorInput.value = state.bgColor;
+        shakeAccentToggle.checked = state.shakeAccent;
+        boldToggle.checked = state.bold;
+        rainSlider.value = state.rain;
+        rainVal.textContent = `${state.rain}%`;
+        cracksSlider.value = state.cracks;
+        cracksVal.textContent = `${state.cracks}%`;
+        dustSlider.value = state.dust;
+        dustVal.textContent = `${state.dust}%`;
+        vignetteSlider.value = state.vignette;
+        vignetteVal.textContent = `${state.vignette}%`;
+        dirToggleBtn.textContent = `Direction: ${state.dir.toUpperCase()}`;
+        bulkLyrics.dir = state.dir;
+      }
+
+      function loadDemo(demo, isArabic) {
+        state.words = JSON.parse(JSON.stringify(demo.words));
+        state.dir = demo.dir;
+        state.font = demo.font;
+        state.anim = demo.anim;
+        state.duration = demo.duration;
+        bulkLyrics.value = demo.text;
+        demoEnBtn.classList.toggle('active', !isArabic);
+        demoArBtn.classList.toggle('active', isArabic);
+        if (isArabic) {
+          state.rain = 20;
+          state.cracks = 25;
+          state.glow = 36;
+          state.bold = true;
+        } else {
+          state.rain = 65;
+          state.cracks = 40;
+          state.glow = 28;
+          state.bold = false;
+        }
+        syncControlsFromState();
+        updateDurationBounds();
+        renderWordList();
+        seekTo(isArabic ? 3.0 : 3.2);
+      }
+
+      // Wire Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          ['lyrics', 'style', 'overlays'].forEach(tab => {
+            document.getElementById(`tab-${tab}`).classList.toggle('hidden', tab !== btn.dataset.tab);
+          });
+        });
+      });
+
+      // Wire Controls
+      playPauseBtn.addEventListener('click', () => togglePlay());
+      restartBtn.addEventListener('click', () => seekTo(0));
+      seekBar.addEventListener('input', e => seekTo(parseFloat(e.target.value)));
+
+      tapSyncBtn.addEventListener('click', () => {
+        if (state.tapSyncMode) recordTap();
+        else startTapSync();
+      });
+
+      window.addEventListener('keydown', e => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (state.tapSyncMode) recordTap();
+          else togglePlay();
+        }
+      });
+
+      audioInput.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        if (audioEl) {
+          audioEl.pause();
+          audioEl = null;
+          audioSourceNode = null;
+          mediaDest = null;
+        }
+        audioUrl = URL.createObjectURL(file);
+        audioEl = new Audio();
+        audioEl.preload = 'metadata';
+        audioEl.playsInline = true;
+        audioEl.src = audioUrl;
+        audioStatus.textContent = `Loading: ${file.name}...`;
+        audioEl.addEventListener('loadedmetadata', () => {
+          if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+            state.duration = audioEl.duration;
+            seekBar.max = state.duration.toFixed(2);
+          }
+          audioStatus.textContent = `Loaded: ${file.name} (${formatTime(state.duration)})`;
+          updateTimeUI();
+          showToast('Audio loaded! Use Tap-to-Sync to match lyrics to the beat.');
+        });
+        audioEl.addEventListener('error', () => {
+          audioStatus.textContent = `Could not decode ${file.name} — try WAV, M4A, or a different MP3.`;
+          showToast('Could not read that audio file in this browser.');
+        });
+        audioEl.load();
+        audioInput.value = '';
+      });
+
+      srtInput.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => importSRT(String(reader.result || ''));
+        reader.readAsText(file);
+      });
+
+      exportSrtBtn.addEventListener('click', exportSRT);
+      exportVideoBtn.addEventListener('click', () => {
+        if (state.isRecording) stopRecording();
+        else startRecording();
+      });
+
+      let recognition = null;
+      let micActive = false;
+      let micGroupId = 0;
+
+      function stopLiveMic() {
+        micActive = false;
+        if (recognition) {
+          try { recognition.stop(); } catch (_) {}
+          recognition = null;
+        }
+        liveMicBtn.classList.remove('bg-red-600/30', 'border-red-500', 'text-white');
+        liveMicLabel.textContent = 'Start Mic';
+      }
+
+      function toggleLiveMic() {
+        if (micActive) {
+          stopLiveMic();
+          showToast('Live mic captions stopped.');
+          return;
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          showToast('SpeechRecognition is not supported in this browser (try Chrome or Edge).');
+          return;
+        }
+        try {
+          recognition = new SR();
+          recognition.lang = speechLangSelect.value || 'en-US';
+          recognition.continuous = true;
+          recognition.interimResults = false;
+          micActive = true;
+          const isRtl = recognition.lang.startsWith('ar');
+          state.dir = isRtl ? 'rtl' : 'ltr';
+          if (isRtl) state.font = "'Amiri', Georgia, serif";
+          syncControlsFromState();
+
+          if (!state.words.length) micGroupId = 0;
+          else micGroupId = Math.max(...state.words.map(w => w.group || 0)) + 1;
+
+          liveMicBtn.classList.add('bg-red-600/30', 'border-red-500', 'text-white');
+          liveMicLabel.textContent = 'Stop Mic';
+
+          if (!state.playing) togglePlay(true);
+          showToast('Listening! Play the song near your mic (or speak).');
+
+          recognition.onresult = event => {
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const res = event.results[i];
+              if (!res.isFinal) continue;
+              const phrase = String(res[0].transcript || '').trim();
+              if (!phrase) continue;
+              const parts = phrase.split(/\s+/).filter(Boolean);
+              const now = +state.currentTime.toFixed(2);
+              const estDur = Math.max(1.2, parts.length * 0.42);
+              const end = +(now + estDur).toFixed(2);
+              const wordsPerLine = Math.max(2, Math.ceil(parts.length / (parts.length > 6 ? 3 : 2)));
+              const startOffset = Math.max(0, now - estDur * 0.7);
+              const step = Math.max(0.18, (end - startOffset) / Math.max(1, parts.length));
+              const gId = micGroupId++;
+              parts.forEach((pt, wi) => {
+                state.words.push({
+                  id: state.nextId++,
+                  text: pt,
+                  start: +(startOffset + wi * step * 0.75).toFixed(2),
+                  end,
+                  accent: false,
+                  group: gId,
+                  line: Math.floor(wi / wordsPerLine),
+                });
+              });
+              updateDurationBounds();
+              renderWordList();
+              renderFrame(state.currentTime);
+            }
+          };
+
+          recognition.onerror = err => {
+            if (err && (err.error === 'not-allowed' || err.error === 'service-not-allowed')) {
+              showToast('Mic permission blocked here—open the HTML file directly in Chrome/Edge.');
+              stopLiveMic();
+            }
+          };
+
+          recognition.onend = () => {
+            if (micActive) {
+              try { recognition.start(); } catch (_) { stopLiveMic(); }
+            }
+          };
+
+          recognition.start();
+        } catch (_) {
+          stopLiveMic();
+          showToast('Could not start microphone captions in this preview.');
+        }
+      }
+
+      liveMicBtn.addEventListener('click', toggleLiveMic);
+      lyricSearchBtn.addEventListener('click', () => searchLyrics());
+      lyricSearchInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          searchLyrics();
+        }
+      });
+      demoEnBtn.addEventListener('click', () => loadDemo(DEMO_EN, false));
+      demoArBtn.addEventListener('click', () => loadDemo(DEMO_AR, true));
+
+      dirToggleBtn.addEventListener('click', () => {
+        state.dir = state.dir === 'ltr' ? 'rtl' : 'ltr';
+        syncControlsFromState();
+        renderWordList();
+        renderFrame(state.currentTime);
+      });
+
+      autoSpreadBtn.addEventListener('click', () => {
+        const parsed = parseBulkLyrics(bulkLyrics.value, true);
+        if (!parsed.length) return showToast('Paste some lyrics first.');
+        state.words = parsed;
+        updateDurationBounds();
+        renderWordList();
+        seekTo(0);
+        showToast('Lyrics auto-timed! Adjust any word or use Tap-to-Sync.');
+      });
+
+      prepTapBtn.addEventListener('click', () => {
+        const parsed = parseBulkLyrics(bulkLyrics.value, false);
+        if (!parsed.length) return showToast('Paste some lyrics first.');
+        state.words = parsed;
+        renderWordList();
+        startTapSync();
+      });
+
+      clearLyricsBtn.addEventListener('click', () => {
+        state.words = [];
+        bulkLyrics.value = '';
+        renderWordList();
+        renderFrame(state.currentTime);
+      });
+
+      addWordBtn.addEventListener('click', () => {
+        const last = state.words[state.words.length - 1];
+        const start = last ? +(last.end + 0.1).toFixed(2) : 0;
+        const group = last ? last.group + 1 : 0;
+        state.words.push({ id: state.nextId++, text: 'word', start, end: +(start + 0.9).toFixed(2), accent: false, group });
+        updateDurationBounds();
+        renderWordList();
+        renderFrame(state.currentTime);
+      });
+
+      // Presets & Style Listeners
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          applyPreset(btn.dataset.preset);
+        });
+      });
+
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        btn.addEventListener('click', () => setRatio(btn.dataset.ratio));
+      });
+
+      fontSelect.addEventListener('change', e => { state.font = e.target.value; renderFrame(state.currentTime); });
+      animSelect.addEventListener('change', e => { state.anim = e.target.value; renderFrame(state.currentTime); });
+      fontSizeSlider.addEventListener('input', e => { state.fontSize = Number(e.target.value); fontSizeVal.textContent = `${state.fontSize}px`; renderFrame(state.currentTime); });
+      glowSlider.addEventListener('input', e => { state.glow = Number(e.target.value); glowVal.textContent = String(state.glow); renderFrame(state.currentTime); });
+      posYSlider.addEventListener('input', e => { state.posY = Number(e.target.value); posYVal.textContent = `${state.posY}%`; renderFrame(state.currentTime); });
+      lineGapSlider.addEventListener('input', e => { state.lineGap = Number(e.target.value); lineGapVal.textContent = `${state.lineGap.toFixed(2)}×`; renderFrame(state.currentTime); });
+      blockWidthSlider.addEventListener('input', e => { state.blockWidth = Number(e.target.value); blockWidthVal.textContent = `${state.blockWidth}%`; renderFrame(state.currentTime); });
+      alignSelect.addEventListener('change', e => { state.textAlign = e.target.value; renderFrame(state.currentTime); });
+      textColorInput.addEventListener('input', e => { state.textColor = e.target.value; renderFrame(state.currentTime); });
+      accentColorInput.addEventListener('input', e => { state.accentColor = e.target.value; renderFrame(state.currentTime); });
+      bgColorInput.addEventListener('input', e => { state.bgColor = e.target.value; renderFrame(state.currentTime); });
+      shakeAccentToggle.addEventListener('change', e => { state.shakeAccent = e.target.checked; renderFrame(state.currentTime); });
+      boldToggle.addEventListener('change', e => { state.bold = e.target.checked; renderFrame(state.currentTime); });
+
+      rainSlider.addEventListener('input', e => { state.rain = Number(e.target.value); rainVal.textContent = `${state.rain}%`; renderFrame(state.currentTime); });
+      cracksSlider.addEventListener('input', e => { state.cracks = Number(e.target.value); cracksVal.textContent = `${state.cracks}%`; renderFrame(state.currentTime); });
+      dustSlider.addEventListener('input', e => { state.dust = Number(e.target.value); dustVal.textContent = `${state.dust}%`; renderFrame(state.currentTime); });
+      vignetteSlider.addEventListener('input', e => { state.vignette = Number(e.target.value); vignetteVal.textContent = `${state.vignette}%`; renderFrame(state.currentTime); });
+
+      addYtSongBtn.addEventListener('click', () => {
+        ytSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        ytSection.classList.add('ring-2', 'ring-red-500/70', 'p-2', 'bg-red-950/20');
+        ytUrlInput.focus();
+        setTimeout(() => {
+          ytSection.classList.remove('ring-2', 'ring-red-500/70', 'p-2', 'bg-red-950/20');
+        }, 1600);
+      });
+      ytTryEmbedBtn.addEventListener('click', () => {
+        if (!currentYtId) return;
+        const showing = !ytIframeWrap.classList.contains('hidden');
+        if (showing) {
+          ytIframe.src = '';
+          ytIframeWrap.classList.add('hidden');
+          ytTryEmbedBtn.textContent = 'Try inline player';
+        } else {
+          ytIframe.src = `https://www.youtube-nocookie.com/embed/${currentYtId}`;
+          ytIframeWrap.classList.remove('hidden');
+          ytTryEmbedBtn.textContent = 'Hide inline player';
+        }
+      });
+      ytLoadBtn.addEventListener('click', loadYouTubeLink);
+      ytUrlInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          loadYouTubeLink();
+        }
+      });
+      ytCopyBtn.addEventListener('click', () => {
+        if (!currentYtId) return;
+        const url = buildYtShareUrl(currentYtId);
+        ytOpenLink.href = url;
+        copyTextSafe(url);
+      });
+      ytClearBtn.addEventListener('click', clearYouTubeLink);
+
+      // Init with Moody English preview visible right away
+      loadDemo(DEMO_EN, false);
+    })();
+  </script>
+</body>
+</html>
