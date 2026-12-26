@@ -346,6 +346,22 @@
 
         <!-- Tab: Lyrics & Sync -->
         <div id="tab-lyrics" class="p-3.5 flex flex-col gap-3 overflow-y-auto scroll-thin flex-1">
+          <!-- AI Auto-Sync Prompt & Paste -->
+          <div class="panel p-2.5 flex flex-col gap-2 bg-red-950/15 border-red-500/40">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-zinc-100">AI Auto-Sync (Best for iPad / Zero Manual)</span>
+                <span class="text-[10px] text-zinc-400">1. Copy prompt → 2. Send with your song/video to AI → 3. Paste reply below</span>
+              </div>
+              <button id="copyAiPromptBtn" class="btn btn-primary text-xs py-1.5 px-3" type="button">Copy Prompt for AI</button>
+            </div>
+            <textarea id="aiOutputInput" rows="3" class="control-input w-full p-2 text-[11px] font-mono leading-relaxed" placeholder="Paste AI timestamp output here (e.g. [00:01.20 - 00:03.40] I've dug two | Graves for | Us my *dear*)"></textarea>
+            <div class="flex gap-2">
+              <button id="applyAiOutputBtn" class="btn btn-secondary text-xs py-1.5 flex-1 border-red-500/40" type="button">Auto-Load &amp; Sort AI Timestamps</button>
+              <button id="clearAiOutputBtn" class="btn btn-ghost text-xs py-1.5 px-2.5" type="button">Clear</button>
+            </div>
+          </div>
+
           <!-- Auto-Fetch Synced Lyrics (LRCLIB) -->
           <div class="panel p-2.5 flex flex-col gap-2 bg-zinc-900/70">
             <div class="flex items-center justify-between text-[11px]">
@@ -401,9 +417,16 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-1 border-t border-zinc-800/80">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
             <span class="text-xs font-semibold text-zinc-300">Word Timeline (<span id="wordCount">0</span>)</span>
-            <button id="addWordBtn" class="btn btn-ghost text-xs py-1 px-2" type="button">+ Add Word</button>
+            <div class="flex flex-wrap items-center gap-1">
+              <button id="shiftBack1Btn" class="btn btn-ghost text-[11px] py-1 px-2" type="button" title="Move all lyrics 1s earlier">-1s</button>
+              <button id="shiftBackBtn" class="btn btn-ghost text-[11px] py-1 px-2" type="button" title="Move all lyrics 0.25s earlier">-0.25s</button>
+              <button id="shiftFwdBtn" class="btn btn-ghost text-[11px] py-1 px-2" type="button" title="Move all lyrics 0.25s later">+0.25s</button>
+              <button id="shiftFwd1Btn" class="btn btn-ghost text-[11px] py-1 px-2" type="button" title="Move all lyrics 1s later">+1s</button>
+              <button id="snapStartHereBtn" class="btn btn-secondary text-[11px] py-1 px-2 border-red-500/40" type="button" title="Shift all lyrics so word 1 starts at current playhead">Align Start Here</button>
+              <button id="addWordBtn" class="btn btn-ghost text-xs py-1 px-2" type="button">+ Add Word</button>
+            </div>
           </div>
 
           <div id="wordList" class="flex flex-col gap-1.5 pr-1"></div>
@@ -588,8 +611,17 @@
       const prepTapBtn = document.getElementById('prepTapBtn');
       const clearLyricsBtn = document.getElementById('clearLyricsBtn');
       const addWordBtn = document.getElementById('addWordBtn');
+      const shiftBack1Btn = document.getElementById('shiftBack1Btn');
+      const shiftBackBtn = document.getElementById('shiftBackBtn');
+      const shiftFwdBtn = document.getElementById('shiftFwdBtn');
+      const shiftFwd1Btn = document.getElementById('shiftFwd1Btn');
+      const snapStartHereBtn = document.getElementById('snapStartHereBtn');
       const wordListEl = document.getElementById('wordList');
       const wordCountEl = document.getElementById('wordCount');
+      const copyAiPromptBtn = document.getElementById('copyAiPromptBtn');
+      const aiOutputInput = document.getElementById('aiOutputInput');
+      const applyAiOutputBtn = document.getElementById('applyAiOutputBtn');
+      const clearAiOutputBtn = document.getElementById('clearAiOutputBtn');
       const lyricSearchInput = document.getElementById('lyricSearchInput');
       const lyricSearchBtn = document.getElementById('lyricSearchBtn');
       const lyricSearchResults = document.getElementById('lyricSearchResults');
@@ -1952,6 +1984,115 @@
         }
       }
 
+      const AI_SYNC_PROMPT = [
+        'Listen carefully to the attached song/video and give me EXACT lyric timestamps formatted for GlowCut.',
+        'Output ONLY timestamped blocks (no extra intro/outro text), one block per line, using this exact format:',
+        '[MM:SS.ss - MM:SS.ss] line one | line two | line three',
+        'Rules:',
+        '1. Use accurate start and end times matching the real audio.',
+        '2. Split each phrase into 2-3 short lines separated by " | " so it displays as a square stacked block.',
+        '3. Wrap the single most emotional/key word per block in *asterisks* (like *fear..* or *haunt*) so it glows red.',
+        '4. Support original language (English or Arabic/Iraqi dialect as sung).',
+        'Example:',
+        "[00:00.20 - 00:03.60] I've dug two | Graves for | Us my dear",
+        "[00:03.80 - 00:07.80] Can't pretend | that I was | leaving you in *fear..*"
+      ].join('\n');
+
+      function parseAiTimestampToSec(ts) {
+        const clean = ts.trim().replace(',', '.');
+        const parts = clean.split(':').map(Number);
+        if (parts.some(n => !Number.isFinite(n))) return null;
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return null;
+      }
+
+      function applyAiTimestampOutput(raw) {
+        const text = String(raw || '').trim();
+        if (!text) {
+          showToast('Paste the AI timestamp reply first.');
+          return;
+        }
+
+        const blocks = [];
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        lines.forEach(line => {
+          // Matches: [00:01.20 - 00:03.60] text OR 00:01.20 --> 00:03.60 text OR [00:01.20] text
+          const rangeMatch = line.match(/^\[?(\d{1,2}:\d{2}(?:[.,]\d+)?)(?:\s*(?:-|–|—|-->|to)\s*(\d{1,2}:\d{2}(?:[.,]\d+)?))?\]?\s*(.+)$/i);
+          if (!rangeMatch) return;
+          const start = parseAiTimestampToSec(rangeMatch[1]);
+          const endRaw = rangeMatch[2] ? parseAiTimestampToSec(rangeMatch[2]) : null;
+          const body = rangeMatch[3].trim();
+          if (start === null || !body) return;
+          blocks.push({ start, end: endRaw, body });
+        });
+
+        if (!blocks.length) {
+          showToast('No timestamps found — make sure lines look like [00:01.20 - 00:03.60] lyric | line 2');
+          return;
+        }
+
+        // Automatically sort chronologically!
+        blocks.sort((a, b) => a.start - b.start);
+
+        // Fill missing end times using next block start
+        blocks.forEach((blk, idx) => {
+          if (blk.end === null || blk.end <= blk.start) {
+            const next = blocks[idx + 1];
+            blk.end = next ? Math.max(blk.start + 0.6, +(next.start - 0.06).toFixed(2)) : +(blk.start + 2.8).toFixed(2);
+          }
+        });
+
+        // Auto-detect Arabic RTL
+        const allText = blocks.map(b => b.body).join(' ');
+        const isRtl = /[\u0600-\u06FF]/.test(allText);
+        state.dir = isRtl ? 'rtl' : 'ltr';
+        if (isRtl) state.font = "'Amiri', Georgia, serif";
+
+        // Convert each block into stacked word objects
+        const newWords = [];
+        const bulkParts = [];
+        blocks.forEach((blk, gIdx) => {
+          const visualLines = blk.body.split(/\s*\|\s*/).map(v => v.trim()).filter(Boolean);
+          const groupTokens = [];
+          visualLines.forEach((vLine, lIdx) => {
+            vLine.split(/\s+/).filter(Boolean).forEach(tok => {
+              const accent = tok.startsWith('*') && tok.endsWith('*') && tok.length > 2;
+              groupTokens.push({ text: accent ? tok.slice(1, -1) : tok, accent, line: lIdx });
+            });
+          });
+          if (!groupTokens.length) return;
+          const dur = Math.max(0.4, blk.end - blk.start);
+          const step = dur / groupTokens.length;
+          groupTokens.forEach((t, wi) => {
+            newWords.push({
+              id: state.nextId++,
+              text: t.text,
+              start: +(blk.start + wi * step * 0.72).toFixed(2),
+              end: +blk.end.toFixed(2),
+              accent: t.accent,
+              group: gIdx,
+              line: t.line,
+            });
+          });
+          bulkParts.push(visualLines.join('\n'));
+        });
+
+        state.words = newWords;
+        bulkLyrics.value = bulkParts.join('\n\n');
+        syncControlsFromState();
+        updateDurationBounds();
+        renderWordList();
+        seekTo(Math.min(state.duration, blocks[0].start + 0.15));
+        showToast(`Loaded & sorted ${blocks.length} synced lyric blocks!`);
+      }
+
+      copyAiPromptBtn.addEventListener('click', () => {
+        copyTextSafe(AI_SYNC_PROMPT);
+        showToast('Copied AI prompt! Paste it with your song/video into Gemini or any AI.');
+      });
+      applyAiOutputBtn.addEventListener('click', () => applyAiTimestampOutput(aiOutputInput.value));
+      clearAiOutputBtn.addEventListener('click', () => { aiOutputInput.value = ''; });
       liveMicBtn.addEventListener('click', toggleLiveMic);
       lyricSearchBtn.addEventListener('click', () => searchLyrics());
       lyricSearchInput.addEventListener('keydown', e => {
@@ -1993,6 +2134,29 @@
         bulkLyrics.value = '';
         renderWordList();
         renderFrame(state.currentTime);
+      });
+
+      function shiftAllWords(deltaSec) {
+        if (!state.words.length) return;
+        state.words.forEach(w => {
+          w.start = +Math.max(0, w.start + deltaSec).toFixed(2);
+          w.end = +Math.max(w.start + 0.15, w.end + deltaSec).toFixed(2);
+        });
+        updateDurationBounds();
+        renderWordList();
+        renderFrame(state.currentTime);
+        showToast(`Shifted all lyrics by ${deltaSec > 0 ? '+' : ''}${deltaSec.toFixed(2)}s`);
+      }
+
+      shiftBack1Btn.addEventListener('click', () => shiftAllWords(-1.0));
+      shiftBackBtn.addEventListener('click', () => shiftAllWords(-0.25));
+      shiftFwdBtn.addEventListener('click', () => shiftAllWords(0.25));
+      shiftFwd1Btn.addEventListener('click', () => shiftAllWords(1.0));
+      snapStartHereBtn.addEventListener('click', () => {
+        if (!state.words.length) return;
+        const firstStart = Math.min(...state.words.map(w => w.start));
+        const delta = +(state.currentTime - firstStart).toFixed(2);
+        shiftAllWords(delta);
       });
 
       addWordBtn.addEventListener('click', () => {
